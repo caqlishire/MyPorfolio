@@ -29,7 +29,30 @@ The badge at the top shows when the clock last synced. It's green when the last 
 
 ---
 
-## Setup
+## Easiest setup: run the dashboard on the office PC (uses Tailscale, no cloud accounts)
+If Tailscale is already set up so your phone can reach the office network, the dashboard can run
+**on the office PC** and read the clock itself every 5 minutes. You don't need Render, Neon or the separate sync program.
+
+```
+[NGTeco clock] --office network--> [Office PC: dashboard + clock reader] <--Tailscale-- your phone, anywhere
+```
+
+1. Install Python from python.org on the office PC (tick **"Add Python to PATH"**).
+2. Download this repository (branch `timeclock-dashboard` → Code → Download ZIP) and unzip it, e.g. to `C:\TimeClock`.
+3. Open the `timeclock` folder and double-click **`start_dashboard_windows.bat`**.
+   The first time, it opens `local.ini` in Notepad. Set `admin_password` (at least 8 characters), save, close Notepad, and double-click the .bat again.
+4. **Allow the dashboard through Windows Firewall (one time):** open PowerShell **as Administrator** and run
+   `powershell -ExecutionPolicy Bypass -File C:\TimeClock\timeclock\allow_firewall_windows.ps1` (adjust the path).
+   If Windows shows a firewall pop-up for Python, click **Allow**.
+5. The window shows the address to use, e.g. `http://100.x.y.z:8000`. On your phone, turn Tailscale on and open that address.
+   The `100.x.y.z` address is the office PC's IP in the Tailscale app.
+6. To start it with Windows: press `Win+R`, type `shell:startup`, and put a **shortcut** to `start_dashboard_windows.bat` in that folder.
+
+The **Refresh** button on the Today tab reads the clock immediately. Punches are stored in `timeclock\timeclock.db` on the office PC, so back that file up now and then.
+
+---
+
+## Alternative: cloud setup (works without Tailscale)
 
 ### Part 1: Database (free, about 5 minutes)
 1. Create a free account at **neon.tech** and create a project.

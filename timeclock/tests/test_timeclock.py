@@ -119,3 +119,52 @@ def test_agent_payload_filters_already_synced():
     assert punches == [{"user_id": "1", "ts": "2026-01-05 16:00:00", "status": 0, "punch": 1}]
     _, all_p = sync_agent.to_payload(raw, "")
     assert len(all_p) == 2
+
+
+# ---------- local mode ----------
+import db as dbmod  # noqa: E402
+from local_sync import ClockSync  # noqa: E402
+
+
+def fake_reader(punches):
+    def read(ip, port, key, udp):
+        return ({"sn": "SN9", "name": "NG", "firmware": "fw"}, [{"user_id": "1", "name": "Alex"}], punches)
+    return read
+
+
+def test_local_sync_reads_clock_into_db():
+    engine = dbmod.make_engine("sqlite://")
+    p = [{"user_id": "1", "ts": "2026-01-05 08:00:00", "status": 0, "punch": 0}]
+    cs = ClockSync(engine, "192.168.0.32", reader=fake_reader(p))
+    assert cs.sync_once() == 1
+    assert cs.sync_once() == 0  # same punches again -> nothing new
+
+
+def test_local_sync_failure_marks_device_error():
+    engine = dbmod.make_engine("sqlite://")
+
+    def broken(*a):
+        raise OSError("timed out")
+    cs = ClockSync(engine, "192.168.0.32", reader=broken)
+    with pytest.raises(OSError):
+        cs.sync_once()
+    with engine.connect() as c:
+        row = c.execute(dbmod.devices.select()).mappings().one()
+    assert "timed out" in row["last_error"]
+
+
+def test_sync_now_endpoint(monkeypatch):
+    monkeypatch.setenv("CLOCK_IP", "192.168.0.32")
+    monkeypatch.setenv("CLOCK_AUTOSTART", "0")
+    app = main.create_app("sqlite://")
+    app.state.clock_sync.reader = fake_reader([{"user_id": "1", "ts": "2026-01-05 08:00:00", "status": 0, "punch": 0}])
+    c = TestClient(app)
+    assert c.post("/api/sync-now").status_code == 401
+    login(c)
+    assert c.post("/api/sync-now").json()["inserted"] == 1
+    assert c.get("/api/status").json()["local_mode"] is True
+
+
+def test_sync_now_404_in_cloud_mode(client):
+    login(client)
+    assert client.post("/api/sync-now").status_code == 404

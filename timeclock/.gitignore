@@ -3,3 +3,6 @@ __pycache__/
 agent/config.ini
 agent/sync_state.json
 agent/sync.log
+.secret_key
+local.ini
+dashboard.log

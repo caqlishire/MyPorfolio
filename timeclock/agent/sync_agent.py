@@ -58,7 +58,7 @@ def read_clock(cfg: dict) -> dict:
     from zk import ZK  # imported here so --help works even before pyzk is installed
 
     conn = ZK(cfg["ip"], port=cfg["port"], timeout=15, password=cfg["comm_key"],
-              force_udp=cfg["force_udp"]).connect()
+              force_udp=cfg["force_udp"], ommit_ping=True).connect()
     try:
         def safe(fn):
             try:

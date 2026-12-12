@@ -97,7 +97,17 @@ async function loadToday() {
       </div>`).join("") : `<div class="empty">No punches yet today.</div>`;
   } catch (err) { list.innerHTML = `<div class="empty">${esc(err.message)}</div>`; }
 }
-$("refresh-today").addEventListener("click", () => { loadStatus(); loadToday(); });
+$("refresh-today").addEventListener("click", async () => {
+  const btn = $("refresh-today");
+  btn.disabled = true; btn.textContent = "Reading clock…";
+  try {
+    const r = await fetch("/api/sync-now", { method: "POST", credentials: "same-origin" });
+    if (r.status === 502) toast((await r.json()).detail);
+    else if (r.ok) { const n = (await r.json()).inserted; toast(n ? `${n} new punch${n === 1 ? "" : "es"}` : "Up to date"); }
+  } catch (_) { /* cloud mode or offline: just reload what we have */ }
+  btn.disabled = false; btn.textContent = "Refresh";
+  loadStatus(); loadToday();
+});
 
 // ---------- timesheet ----------
 function presetRange(name) {

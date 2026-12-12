@@ -5,6 +5,10 @@ Environment variables:
   AGENT_KEY       shared secret the office sync program sends (required)
   SECRET_KEY      random string used to sign login cookies (required in production)
   DATABASE_URL    Postgres URL in production; defaults to a local SQLite file
+
+Local mode (dashboard runs on a PC that can reach the clock, e.g. via Tailscale):
+  CLOCK_IP, CLOCK_PORT (4370), CLOCK_COMM_KEY (0), CLOCK_FORCE_UDP (0), SYNC_MINUTES (5)
+  When CLOCK_IP is set the server reads the clock itself; AGENT_KEY is then optional.
 """
 import base64
 import csv
@@ -40,6 +44,18 @@ def create_app(database_url: str | None = None) -> FastAPI:
     engine = db.make_engine(database_url)
 
     app = FastAPI(title="Time Clock", docs_url=None, redoc_url=None, openapi_url=None)
+
+    clock_sync = None
+    if os.environ.get("CLOCK_IP"):
+        from local_sync import ClockSync
+        clock_sync = ClockSync(
+            engine, os.environ["CLOCK_IP"], int(os.environ.get("CLOCK_PORT", "4370")),
+            int(os.environ.get("CLOCK_COMM_KEY", "0")), os.environ.get("CLOCK_FORCE_UDP", "0") == "1",
+            float(os.environ.get("SYNC_MINUTES", "5")),
+        )
+        if os.environ.get("CLOCK_AUTOSTART", "1") == "1":
+            clock_sync.start()
+    app.state.clock_sync = clock_sync
 
     # ---------- auth helpers ----------
     def sign(payload: dict) -> str:
@@ -154,7 +170,16 @@ def create_app(database_url: str | None = None) -> FastAPI:
     def status():
         with engine.connect() as conn:
             devs = [dict(r) for r in conn.execute(select(db.devices)).mappings()]
-        return {"devices": devs}
+        return {"devices": devs, "local_mode": clock_sync is not None}
+
+    @app.post("/api/sync-now", dependencies=[Depends(require_admin)])
+    def sync_now():
+        if clock_sync is None:
+            raise HTTPException(404, "Not in local mode")
+        try:
+            return {"ok": True, "inserted": clock_sync.sync_once()}
+        except Exception as e:
+            raise HTTPException(502, f"Could not read the clock: {e}")
 
     @app.get("/api/employees", dependencies=[Depends(require_admin)])
     def list_employees():
