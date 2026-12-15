@@ -6,3 +6,4 @@ agent/sync.log
 .secret_key
 local.ini
 dashboard.log
+pyenv.cmd
