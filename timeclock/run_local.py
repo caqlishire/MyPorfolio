@@ -19,7 +19,7 @@ CONFIG = HERE / "local.ini"
 def main():
     if not CONFIG.exists():
         sys.exit("local.ini is missing. Copy local.example.ini to local.ini and fill it in.")
-    cp = configparser.ConfigParser()
+    cp = configparser.ConfigParser(interpolation=None)  # allow % in passwords
     cp.read(CONFIG)
     password = cp.get("dashboard", "admin_password", fallback="").strip()
     if len(password) < 8 or password.upper().startswith("CHANGE"):

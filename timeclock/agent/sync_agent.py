@@ -29,7 +29,7 @@ log = logging.getLogger("sync")
 def load_config(path: Path = CONFIG_FILE) -> dict:
     if not path.exists():
         sys.exit(f"Missing {path.name}. Copy config.example.ini to config.ini and fill it in.")
-    cp = configparser.ConfigParser()
+    cp = configparser.ConfigParser(interpolation=None)  # allow % in passwords
     cp.read(path)
     return {
         "ip": cp.get("clock", "ip"),

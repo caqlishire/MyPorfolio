@@ -110,7 +110,7 @@ if (Test-Path $ini) {
         $pw = [Runtime.InteropServices.Marshal]::PtrToStringAuto([Runtime.InteropServices.Marshal]::SecureStringToBSTR($sec))
         if ($pw.Length -lt 8) { Warn "Too short, try again." }
     } while ($pw.Length -lt 8)
-    $text = (Get-Content (Join-Path $App "local.example.ini") -Raw) -replace "admin_password = CHANGE-ME", ("admin_password = " + $pw)
+    $text = (Get-Content (Join-Path $App "local.example.ini") -Raw).Replace("admin_password = CHANGE-ME", "admin_password = " + $pw)
     Set-Content -Path $ini -Value $text -Encoding ASCII
     Ok "Saved local.ini (clock 192.168.0.32:4370, comm key 0)"
 }
