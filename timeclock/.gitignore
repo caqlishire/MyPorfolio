@@ -1,0 +1,21 @@
+# Secrets and private settings
+local.ini
+config.ini
+.env
+*.env
+.secret_key
+
+# Data
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+sync_state.json
+
+# Logs
+*.log
+
+# Python
+.venv/
+__pycache__/
+.pytest_cache/
